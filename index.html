@@ -302,6 +302,75 @@ body {
 </div>
 
 <script>
+// ===== 音效系统 =====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+function playTone(freq, duration, type, vol, ramp) {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  if (ramp) osc.frequency.linearRampToValueAtTime(ramp, ctx.currentTime + duration);
+  gain.gain.setValueAtTime(vol || 0.3, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + duration);
+}
+
+function sfxClick() {
+  playTone(880, 0.08, 'sine', 0.2);
+  playTone(1200, 0.06, 'sine', 0.1);
+}
+
+function sfxOp() {
+  playTone(660, 0.1, 'triangle', 0.15);
+}
+
+function sfxCorrect() {
+  const ctx = getAudioCtx();
+  [523, 659, 784, 1047].forEach((f, i) => {
+    setTimeout(() => playTone(f, 0.2, 'sine', 0.25), i * 100);
+  });
+}
+
+function sfxWrong() {
+  playTone(200, 0.3, 'sawtooth', 0.15, 100);
+  setTimeout(() => playTone(150, 0.3, 'sawtooth', 0.12, 80), 150);
+}
+
+function sfxUndo() {
+  playTone(500, 0.1, 'sine', 0.12, 300);
+}
+
+function sfxClear() {
+  playTone(600, 0.08, 'sine', 0.1, 200);
+  setTimeout(() => playTone(400, 0.1, 'sine', 0.1, 200), 60);
+}
+
+function sfxNewRound() {
+  const ctx = getAudioCtx();
+  [400, 500, 600, 800].forEach((f, i) => {
+    setTimeout(() => playTone(f, 0.1, 'triangle', 0.15), i * 70);
+  });
+}
+
+function sfxHint() {
+  playTone(700, 0.15, 'sine', 0.15);
+  setTimeout(() => playTone(900, 0.15, 'sine', 0.15), 120);
+}
+
+function sfxModal() {
+  playTone(600, 0.12, 'sine', 0.1, 900);
+}
+
 // ===== 游戏状态 =====
 let cards = [];
 let expression = []; // {type:'num'|'op', value, cardIndex?}
@@ -422,6 +491,7 @@ function renderCards() {
 // ===== 选择卡牌 =====
 function selectCard(index) {
   if (usedCards.has(index)) return;
+  sfxClick();
   usedCards.add(index);
   const c = cards[index];
   const display = valueNames[c.value] || String(c.value);
@@ -432,6 +502,7 @@ function selectCard(index) {
 
 // ===== 添加运算符 =====
 function addOp(op) {
+  sfxOp();
   expression.push({ type: 'op', value: op, display: op });
   renderExpr();
 }
@@ -453,6 +524,7 @@ function renderExpr() {
 // ===== 撤销 =====
 function undoLast() {
   if (expression.length === 0) return;
+  sfxUndo();
   const last = expression.pop();
   if (last.type === 'num' && last.cardIndex !== undefined) {
     usedCards.delete(last.cardIndex);
@@ -463,6 +535,7 @@ function undoLast() {
 
 // ===== 清空 =====
 function clearExpr() {
+  sfxClear();
   expression = [];
   usedCards.clear();
   renderExpr();
@@ -476,6 +549,7 @@ function checkAnswer() {
   // 检查是否用了全部4张牌
   const usedCount = expression.filter(e => e.type === 'num').length;
   if (usedCount !== 4) {
+    sfxWrong();
     showModal('🤔', '要用完4张牌哦', `你用了${usedCount}张，还差${4-usedCount}张`);
     return;
   }
@@ -492,6 +566,7 @@ function checkAnswer() {
   try {
     result = Function('"use strict"; return (' + exprStr + ')')();
   } catch(e) {
+    sfxWrong();
     showModal('😅', '算式有误', '检查一下括号和运算符');
     return;
   }
@@ -502,15 +577,18 @@ function checkAnswer() {
   if (Math.abs(result - 24) < 1e-9) {
     score++;
     document.getElementById('correct').textContent = score;
+    sfxCorrect();
     showModal('🎉', '太棒了！答对了！', `${exprStr.replace(/\*/g,'×').replace(/\//g,'÷')} = 24`);
     stopTimer();
   } else {
+    sfxWrong();
     showModal('😢', `结果是 ${Math.round(result*100)/100}，不是24`, '再想想，换个算法试试');
   }
 }
 
 // ===== 提示 =====
 function showHint() {
+  sfxHint();
   if (currentSolution) {
     showModal('💡', '提示', currentSolution);
   } else {
@@ -536,6 +614,7 @@ function nextRound() {
   generateCards();
   renderCards();
   renderExpr();
+  sfxNewRound();
   startTimer();
 }
 
