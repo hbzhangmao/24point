@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>24点 - 数学益智游戏</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+  overflow-x: hidden;
+}
+
+.header {
+  text-align: center;
+  padding: 20px 0 10px;
+}
+.header h1 {
+  font-size: 2.4em;
+  color: #fff;
+  text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+  letter-spacing: 4px;
+}
+.header .subtitle {
+  color: rgba(255,255,255,0.8);
+  font-size: 1em;
+  margin-top: 4px;
+}
+
+.score-bar {
+  display: flex;
+  gap: 30px;
+  margin: 10px 0;
+  color: #fff;
+  font-size: 1.1em;
+}
+.score-bar span { background: rgba(255,255,255,0.15); padding: 6px 18px; border-radius: 20px; }
+
+/* 扑克牌 */
+.cards-area {
+  display: flex;
+  gap: 16px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.card {
+  width: 100px;
+  height: 140px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  border: 3px solid transparent;
+}
+.card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(0,0,0,0.3); }
+.card.selected { border-color: #ff6b6b; transform: translateY(-8px) scale(1.05); }
+.card.used { opacity: 0.3; pointer-events: none; }
+.card .card-value {
+  font-size: 2.8em;
+  font-weight: bold;
+  color: #e74c3c;
+}
+.card .card-suit {
+  font-size: 1.4em;
+  margin-top: 2px;
+}
+.card .card-corner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 0.85em;
+  font-weight: bold;
+  color: #e74c3c;
+}
+.card .card-corner-br {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  font-size: 0.85em;
+  font-weight: bold;
+  color: #e74c3c;
+  transform: rotate(180deg);
+}
+.card.black .card-value, .card.black .card-corner, .card.black .card-corner-br { color: #2c3e50; }
+
+/* 算式显示区 */
+.expression-area {
+  background: rgba(255,255,255,0.95);
+  border-radius: 16px;
+  padding: 16px 30px;
+  min-width: 340px;
+  min-height: 56px;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8em;
+  font-weight: bold;
+  color: #333;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.expr-item {
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+.expr-num { color: #e74c3c; }
+.expr-op { color: #3498db; font-size: 0.9em; }
+.expr-bracket { color: #95a5a6; }
+.expr-result { color: #27ae60; }
+.expr-wrong { color: #e74c3c; }
+
+/* 运算符按钮 */
+.ops-area {
+  display: flex;
+  gap: 12px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.op-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.8em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: #fff;
+}
+.op-btn:hover { transform: scale(1.1); }
+.op-btn:active { transform: scale(0.95); }
+.op-btn.add { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.op-btn.sub { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+.op-btn.mul { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+.op-btn.div { background: linear-gradient(135deg, #fa709a, #fee140); }
+.op-btn.lp { background: linear-gradient(135deg, #a18cd1, #fbc2eb); font-size: 1.5em; }
+.op-btn.rp { background: linear-gradient(135deg, #fbc2eb, #a18cd1); font-size: 1.5em; }
+
+/* 功能按钮 */
+.action-area {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.action-btn {
+  padding: 12px 28px;
+  border-radius: 30px;
+  border: none;
+  font-size: 1.1em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: #fff;
+}
+.action-btn:hover { transform: translateY(-2px); }
+.action-btn:active { transform: translateY(0); }
+.action-btn.calc { background: linear-gradient(135deg, #11998e, #38ef7d); }
+.action-btn.undo { background: linear-gradient(135deg, #fc5c7d, #6a82fb); }
+.action-btn.clear { background: linear-gradient(135deg, #f7971e, #ffd200); color: #333; }
+.action-btn.hint { background: linear-gradient(135deg, #a8edea, #fed6e3); color: #555; }
+.action-btn.next { background: linear-gradient(135deg, #667eea, #764ba2); }
+
+/* 提示/结果弹窗 */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 24px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  animation: popIn 0.3s ease;
+  max-width: 90vw;
+}
+@keyframes popIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.modal .emoji { font-size: 4em; }
+.modal .msg { font-size: 1.5em; margin: 16px 0; color: #333; font-weight: bold; }
+.modal .sub-msg { color: #888; margin-bottom: 20px; }
+.modal button {
+  padding: 12px 36px;
+  border-radius: 30px;
+  border: none;
+  font-size: 1.1em;
+  font-weight: bold;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  margin: 6px;
+}
+.modal button:hover { transform: scale(1.05); }
+
+/* 难度选择 */
+.difficulty {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+}
+.diff-btn {
+  padding: 6px 18px;
+  border-radius: 20px;
+  border: 2px solid rgba(255,255,255,0.5);
+  background: transparent;
+  color: #fff;
+  font-size: 0.95em;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.diff-btn.active { background: rgba(255,255,255,0.3); border-color: #fff; }
+.diff-btn:hover { background: rgba(255,255,255,0.2); }
+
+/* 计时器 */
+.timer { font-size: 1.3em; color: #ffd700; font-weight: bold; }
+
+@media (max-width: 500px) {
+  .card { width: 76px; height: 108px; }
+  .card .card-value { font-size: 2em; }
+  .expression-area { min-width: 280px; font-size: 1.4em; padding: 12px 16px; }
+  .op-btn { width: 52px; height: 52px; font-size: 1.4em; }
+  .header h1 { font-size: 1.8em; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🃏 24点</h1>
+  <div class="subtitle">用四张牌算出24，加油！</div>
+</div>
+
+<div class="difficulty">
+  <button class="diff-btn active" onclick="setDifficulty('easy')">😊 简单</button>
+  <button class="diff-btn" onclick="setDifficulty('normal')">🤔 普通</button>
+  <button class="diff-btn" onclick="setDifficulty('hard')">🔥 困难</button>
+</div>
+
+<div class="score-bar">
+  <span>✅ 答对: <b id="correct">0</b></span>
+  <span>📝 总题: <b id="total">0</b></span>
+  <span class="timer">⏱ <b id="timer">0</b>s</span>
+</div>
+
+<div class="cards-area" id="cardsArea"></div>
+
+<div class="expression-area" id="exprArea">
+  <span style="color:#aaa">点击卡牌和运算符组成算式</span>
+</div>
+
+<div class="ops-area">
+  <button class="op-btn add" onclick="addOp('+')">+</button>
+  <button class="op-btn sub" onclick="addOp('-')">−</button>
+  <button class="op-btn mul" onclick="addOp('×')">×</button>
+  <button class="op-btn div" onclick="addOp('÷')">÷</button>
+  <button class="op-btn lp" onclick="addOp('(')">(</button>
+  <button class="op-btn rp" onclick="addOp(')')">)</button>
+</div>
+
+<div class="action-area">
+  <button class="action-btn calc" onclick="checkAnswer()">✓ 验算</button>
+  <button class="action-btn undo" onclick="undoLast()">↩ 撤销</button>
+  <button class="action-btn clear" onclick="clearExpr()">🗑 清空</button>
+  <button class="action-btn hint" onclick="showHint()">💡 提示</button>
+  <button class="action-btn next" onclick="nextRound()">➡ 换一题</button>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="emoji" id="modalEmoji">🎉</div>
+    <div class="msg" id="modalMsg">太棒了！</div>
+    <div class="sub-msg" id="modalSub"></div>
+    <button onclick="closeModal()">继续</button>
+    <button onclick="closeModal();nextRound()">下一题</button>
+  </div>
+</div>
+
+<script>
+// ===== 游戏状态 =====
+let cards = [];
+let expression = []; // {type:'num'|'op', value, cardIndex?}
+let usedCards = new Set();
+let score = 0, totalRounds = 0;
+let difficulty = 'easy';
+let timerVal = 0, timerInterval = null;
+let currentSolution = null;
+
+const suits = ['♥','♦','♣','♠'];
+const suitColors = {'♥':'red','♦':'red','♣':'black','♠':'black'};
+const valueNames = {1:'A',11:'J',12:'Q',13:'K'};
+
+// ===== 难度范围 =====
+function getRange() {
+  if (difficulty === 'easy') return [1, 9];
+  if (difficulty === 'normal') return [1, 11];
+  return [1, 13];
+}
+
+// ===== 24点求解器 =====
+function solve24(nums) {
+  const eps = 1e-9;
+  let result = null;
+
+  function dfs(arr, exprs) {
+    if (arr.length === 1) {
+      if (Math.abs(arr[0] - 24) < eps) {
+        result = exprs[0];
+        return true;
+      }
+      return false;
+    }
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = 0; j < arr.length; j++) {
+        if (i === j) continue;
+        let nextArr = [], nextExprs = [];
+        for (let k = 0; k < arr.length; k++) {
+          if (k !== i && k !== j) {
+            nextArr.push(arr[k]);
+            nextExprs.push(exprs[k]);
+          }
+        }
+        const ops = [
+          [arr[i]+arr[j], `(${exprs[i]}+${exprs[j]})`],
+          [arr[i]-arr[j], `(${exprs[i]}-${exprs[j]})`],
+          [arr[i]*arr[j], `(${exprs[i]}×${exprs[j]})`],
+        ];
+        if (Math.abs(arr[j]) > eps) {
+          ops.push([arr[i]/arr[j], `(${exprs[i]}÷${exprs[j]})`]);
+        }
+        for (const [val, expr] of ops) {
+          nextArr.push(val);
+          nextExprs.push(expr);
+          if (dfs(nextArr, nextExprs)) return true;
+          nextArr.pop();
+          nextExprs.pop();
+        }
+      }
+    }
+    return false;
+  }
+
+  const strNums = nums.map(n => valueNames[n] || String(n));
+  dfs([...nums], [...strNums]);
+  return result;
+}
+
+// ===== 生成有解的4张牌 =====
+function generateCards() {
+  const [lo, hi] = getRange();
+  let nums, sol;
+  let attempts = 0;
+  do {
+    nums = [];
+    for (let i = 0; i < 4; i++) {
+      nums.push(lo + Math.floor(Math.random() * (hi - lo + 1)));
+    }
+    sol = solve24(nums);
+    attempts++;
+  } while (!sol && attempts < 2000);
+
+  if (!sol) {
+    // fallback
+    nums = [1, 2, 3, 4];
+    sol = solve24(nums);
+  }
+
+  currentSolution = sol;
+  cards = nums.map((v, i) => ({
+    value: v,
+    suit: suits[Math.floor(Math.random() * 4)],
+    index: i
+  }));
+}
+
+// ===== 渲染卡牌 =====
+function renderCards() {
+  const area = document.getElementById('cardsArea');
+  area.innerHTML = '';
+  cards.forEach((c, i) => {
+    const div = document.createElement('div');
+    const colorClass = suitColors[c.suit] === 'red' ? '' : 'black';
+    const used = usedCards.has(i) ? 'used' : '';
+    div.className = `card ${colorClass} ${used}`;
+    const display = valueNames[c.value] || c.value;
+    div.innerHTML = `
+      <div class="card-corner">${display}<br>${c.suit}</div>
+      <div class="card-value">${display}</div>
+      <div class="card-suit">${c.suit}</div>
+      <div class="card-corner-br">${display}<br>${c.suit}</div>
+    `;
+    div.onclick = () => selectCard(i);
+    area.appendChild(div);
+  });
+}
+
+// ===== 选择卡牌 =====
+function selectCard(index) {
+  if (usedCards.has(index)) return;
+  usedCards.add(index);
+  const c = cards[index];
+  const display = valueNames[c.value] || String(c.value);
+  expression.push({ type: 'num', value: c.value, display, cardIndex: index });
+  renderExpr();
+  renderCards();
+}
+
+// ===== 添加运算符 =====
+function addOp(op) {
+  expression.push({ type: 'op', value: op, display: op });
+  renderExpr();
+}
+
+// ===== 渲染算式 =====
+function renderExpr() {
+  const area = document.getElementById('exprArea');
+  if (expression.length === 0) {
+    area.innerHTML = '<span style="color:#aaa">点击卡牌和运算符组成算式</span>';
+    return;
+  }
+  area.innerHTML = expression.map(e => {
+    if (e.type === 'num') return `<span class="expr-item expr-num">${e.display}</span>`;
+    if (e.value === '(' || e.value === ')') return `<span class="expr-item expr-bracket">${e.display}</span>`;
+    return `<span class="expr-item expr-op">${e.display}</span>`;
+  }).join('');
+}
+
+// ===== 撤销 =====
+function undoLast() {
+  if (expression.length === 0) return;
+  const last = expression.pop();
+  if (last.type === 'num' && last.cardIndex !== undefined) {
+    usedCards.delete(last.cardIndex);
+  }
+  renderExpr();
+  renderCards();
+}
+
+// ===== 清空 =====
+function clearExpr() {
+  expression = [];
+  usedCards.clear();
+  renderExpr();
+  renderCards();
+}
+
+// ===== 验算 =====
+function checkAnswer() {
+  if (expression.length === 0) return;
+
+  // 检查是否用了全部4张牌
+  const usedCount = expression.filter(e => e.type === 'num').length;
+  if (usedCount !== 4) {
+    showModal('🤔', '要用完4张牌哦', `你用了${usedCount}张，还差${4-usedCount}张`);
+    return;
+  }
+
+  // 构建可计算的表达式
+  let exprStr = expression.map(e => {
+    if (e.type === 'num') return e.value;
+    if (e.value === '×') return '*';
+    if (e.value === '÷') return '/';
+    return e.value;
+  }).join(' ');
+
+  let result;
+  try {
+    result = Function('"use strict"; return (' + exprStr + ')')();
+  } catch(e) {
+    showModal('😅', '算式有误', '检查一下括号和运算符');
+    return;
+  }
+
+  totalRounds++;
+  document.getElementById('total').textContent = totalRounds;
+
+  if (Math.abs(result - 24) < 1e-9) {
+    score++;
+    document.getElementById('correct').textContent = score;
+    showModal('🎉', '太棒了！答对了！', `${exprStr.replace(/\*/g,'×').replace(/\//g,'÷')} = 24`);
+    stopTimer();
+  } else {
+    showModal('😢', `结果是 ${Math.round(result*100)/100}，不是24`, '再想想，换个算法试试');
+  }
+}
+
+// ===== 提示 =====
+function showHint() {
+  if (currentSolution) {
+    showModal('💡', '提示', currentSolution);
+  } else {
+    showModal('😱', '这题无解', '换一题吧');
+  }
+}
+
+// ===== 弹窗 =====
+function showModal(emoji, msg, sub) {
+  document.getElementById('modalEmoji').textContent = emoji;
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalSub').textContent = sub || '';
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+}
+
+// ===== 下一题 =====
+function nextRound() {
+  closeModal();
+  clearExpr();
+  generateCards();
+  renderCards();
+  renderExpr();
+  startTimer();
+}
+
+// ===== 计时器 =====
+function startTimer() {
+  stopTimer();
+  timerVal = 0;
+  document.getElementById('timer').textContent = '0';
+  timerInterval = setInterval(() => {
+    timerVal++;
+    document.getElementById('timer').textContent = timerVal;
+  }, 1000);
+}
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+// ===== 难度 =====
+function setDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  nextRound();
+}
+
+// ===== 启动 =====
+generateCards();
+renderCards();
+startTimer();
+</script>
+</body>
+</html>
